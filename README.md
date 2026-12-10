@@ -8,6 +8,15 @@ Projeto prático do bootcamp **Santander | Cibersegurança do Zero à Prática (
 
 Demonstrar, em ambiente controlado, como credenciais fracas podem expor um serviço SMB a tentativas automatizadas. O Kali Linux será usado como máquina de auditoria, o Metasploitable 2 como alvo vulnerável e o Medusa para testar uma lista pequena de combinações fictícias.
 
+## Documentação do projeto
+
+- [Preparação do laboratório](docs/preparacao-do-laboratorio.md)
+- [Metodologia de execução](docs/metodologia.md)
+- [Análise de risco e mitigações](docs/analise-e-mitigacoes.md)
+- [Relatório de resultados para preencher](docs/relatorio-resultados.md)
+- [Organização e entrega no GitHub](docs/publicacao-no-github.md)
+- [Orientações para evidências](evidencias/README.md)
+
 ## Ambiente
 
 | Componente | Função |
@@ -65,11 +74,9 @@ smbclient -L "//$ALVO" -N | tee logs/smb-shares-anon.txt
 
 Registre apenas usuários e compartilhamentos realmente observados. Não presuma que toda conta Linux esteja habilitada para autenticação SMB.
 
-## 4. Preparar wordlists pequenas
+## 4. Revisar as wordlists
 
-Crie `wordlists/users_smb.txt` com contas fictícias ou contas expressamente destinadas ao laboratório, e `wordlists/passwords_smb.txt` com poucas senhas de teste não utilizadas em serviços reais.
-
-Nunca inclua credenciais pessoais ou corporativas. Não publique senhas nos logs, capturas ou no README.
+O repositório contém listas **pequenas e fictícias** em `wordlists/` para demonstrar a estrutura esperada. Ajuste-as somente com contas e senhas expressamente destinadas ao laboratório. Não inclua credenciais pessoais ou corporativas, dados reais ou listas massivas.
 
 ## 5. Verificar o módulo Medusa
 
@@ -156,8 +163,9 @@ Conforme os achados, considere:
 ## Referências
 
 - [Rapid7 — Metasploitable 2](https://docs.rapid7.com/metasploit/metasploitable-2/)
-- [Medusa — manual](https://sources.debian.org/src/medusa/2.1.1-1/doc/medusa.1)
-- [Medusa — módulo SMB/NTLM](https://github.com/jmk-foofus/medusa/blob/master/src/modsrc/smbnt.c)
+- [Kali Linux — Medusa](https://www.kali.org/tools/medusa/)
+- [Medusa — documentação do módulo SMBNT](https://jmk-foofus.github.io/medusa/medusa-smbnt.html)
+- [Medusa — manual de opções](https://sources.debian.org/src/medusa/2.3-3/docs/medusa.html)
 
 ## Status
 
