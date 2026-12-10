@@ -40,12 +40,12 @@ medusa -M smbnt -q
 Execução controlada:
 
 ```bash
-medusa -h "$ALVO" \\
-  -U wordlists/users_smb.txt \\
-  -P wordlists/passwords_smb.txt \\
-  -M smbnt \\
-  -t 2 \\
-  -f \\
+medusa -h "$ALVO" \
+  -U wordlists/users_smb.txt \
+  -P wordlists/passwords_smb.txt \
+  -M smbnt \
+  -t 2 \
+  -f \
   -O logs/medusa-smb.txt
 ```
 
