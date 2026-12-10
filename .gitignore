@@ -1,0 +1,14 @@
+# Logs de execução: revisar antes de publicar
+logs/*.txt
+logs/*.log
+
+# Arquivos temporários
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+
+# Credenciais e configurações locais
+.env
+.env.*
+secrets/
