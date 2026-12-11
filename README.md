@@ -4,179 +4,185 @@ Projeto prático do bootcamp **Santander | Cibersegurança do Zero à Prática (
 
 > **Aviso de segurança:** execute este projeto exclusivamente em laboratório próprio e isolado, com Kali Linux e Metasploitable 2. Não use os comandos contra redes, servidores, contas ou dispositivos de terceiros. O Metasploitable 2 é intencionalmente vulnerável e não deve ser conectado à internet, à rede corporativa ou a uma rede doméstica compartilhada.
 
-## Objetivo
+## 1. Objetivo e escopo
 
-Demonstrar, em ambiente controlado, como credenciais fracas podem expor um serviço SMB a tentativas automatizadas. O Kali Linux será usado como máquina de auditoria, o Metasploitable 2 como alvo vulnerável e o Medusa para testar uma lista pequena de combinações fictícias.
+Demonstrar, em ambiente controlado, como uma senha previsível pode ser identificada em uma auditoria de autenticação SMB. O laboratório utiliza Kali Linux como máquina de auditoria, Metasploitable 2 como alvo vulnerável, enum4linux para enumeração, Medusa para testar uma pequena wordlist e smbclient para validar a autenticação e o acesso aos compartilhamentos.
 
-## Documentação do projeto
+**Escopo escolhido:** este repositório concentra-se no cenário SMB. Os cenários FTP e DVWA mencionados como exemplos no desafio não foram implementados. A página "Entendendo o Desafio" da DIO informa que o desafio é flexível e permite adaptar os cenários, desde que o aprendizado, os testes e os resultados sejam documentados.
+
+## 2. Documentação
 
 - [Preparação do laboratório](docs/preparacao-do-laboratorio.md)
 - [Metodologia de execução](docs/metodologia.md)
 - [Análise de risco e mitigações](docs/analise-e-mitigacoes.md)
-- [Relatório de resultados para preencher](docs/relatorio-resultados.md)
+- [Relatório com resultados observados](docs/relatorio-resultados.md)
 - [Organização e entrega no GitHub](docs/publicacao-no-github.md)
 - [Orientações para evidências](evidencias/README.md)
 
-## Ambiente
+## 3. Ambiente utilizado
 
 | Componente | Função |
 |---|---|
 | Kali Linux | Máquina de auditoria |
 | Metasploitable 2 | Máquina vulnerável de laboratório |
+| Oracle VirtualBox | Virtualização |
+| Rede Interna `LAB-CYBER` | Comunicação isolada entre as VMs |
 | Nmap | Identificação de portas e serviços |
-| enum4linux | Enumeração SMB, quando disponível |
+| enum4linux | Enumeração SMB |
 | Medusa | Auditoria controlada de autenticação SMB |
-| smbclient | Consulta e validação manual de compartilhamentos |
+| smbclient | Validação de autenticação e consulta de compartilhamentos |
 
-Configure as VMs em uma rede **Host-only** ou **Internal Network**, sem Bridge e sem exposição à internet. Confirme que ambas estão na mesma rede isolada.
+Endereçamento usado no laboratório:
 
-## 1. Identificar os endereços
+| Máquina | Endereço |
+|---|---|
+| Kali Linux | `192.168.77.10` |
+| Metasploitable 2 | `192.168.77.20` |
 
-No Metasploitable 2:
+A rede foi configurada como **Internal Network** no VirtualBox, com o mesmo nome nas duas VMs. O Metasploitable 2 não deve usar Bridge nem ficar exposto à internet.
 
-```bash
-ifconfig
-```
+## 4. Reconhecimento SMB
 
-No Kali:
-
-```bash
-ip -br address
-ip route
-```
-
-Defina o IP observado para sua VM de laboratório:
+Defina o IP observado no alvo:
 
 ```bash
-export ALVO="IP_REAL_DO_METASPLOITABLE"
-ping -c 4 "$ALVO"
-```
-
-Não continue sem confirmar que o endereço pertence à sua VM.
-
-## 2. Identificar o SMB
-
-```bash
+export ALVO="192.168.77.20"
 mkdir -p logs
+```
+
+Identifique as portas SMB:
+
+```bash
 nmap -sV -p 139,445 "$ALVO" -oN logs/nmap-smb.txt
 ```
 
-O resultado indica se as portas TCP 139 e/ou 445 estão acessíveis e pode identificar o serviço. Porta aberta, isoladamente, não comprova vulnerabilidade.
+No laboratório, o Nmap encontrou TCP 139 e TCP 445 abertas e identificou Samba `smbd 3.X - 4.X`. A versão exata não foi determinada.
 
-## 3. Enumerar informações SMB
+## 5. Enumeração de usuários e compartilhamentos
 
-Se as ferramentas estiverem instaladas:
+Enumere nomes de contas:
 
 ```bash
 enum4linux -U "$ALVO" | tee logs/enum4linux-users.txt
+```
+
+Enumere compartilhamentos:
+
+```bash
+enum4linux -S "$ALVO" | tee logs/enum4linux-shares.txt
 smbclient -L "//$ALVO" -N | tee logs/smb-shares-anon.txt
 ```
 
-Registre apenas usuários e compartilhamentos realmente observados. Não presuma que toda conta Linux esteja habilitada para autenticação SMB.
+No laboratório, a sessão anônima foi aceita e o enum4linux retornou 35 nomes de contas. O compartilhamento `tmp` pôde ser mapeado e listado anonimamente. Os conteúdos dos arquivos listados não foram abertos.
 
-## 4. Revisar as wordlists
+## 6. Preparar uma conta de laboratório
 
-O repositório contém listas **pequenas e fictícias** em `wordlists/` para demonstrar a estrutura esperada. Ajuste-as somente com contas e senhas expressamente destinadas ao laboratório. Não inclua credenciais pessoais ou corporativas, dados reais ou listas massivas.
-
-## 5. Verificar o módulo Medusa
+No **terminal do Metasploitable 2**, crie uma conta exclusiva para o exercício (se ainda não existir):
 
 ```bash
-medusa -d
+sudo useradd -m -s /bin/bash labuser
+sudo smbpasswd -a labuser
+sudo smbpasswd -e labuser
+```
+
+Defina uma senha fictícia apenas para o laboratório quando o Samba solicitar. Não use senha pessoal ou corporativa e não registre o segredo no repositório.
+
+No Kali, confirme a autenticação e liste o compartilhamento pessoal:
+
+```bash
+smbclient -L "//$ALVO" -U labuser
+smbclient "//$ALVO/labuser" -U labuser -c 'ls'
+```
+
+No teste realizado, a autenticação foi bem-sucedida e foram listados `.profile`, `.bashrc` e `.bash_logout` no compartilhamento pessoal.
+
+## 7. Wordlists e auditoria com Medusa
+
+As listas em `wordlists/` contêm apenas candidatos fictícios usados na conta descartável do laboratório. Foram testados três candidatos para uma única conta (`labuser`). Não use essas listas contra sistemas externos.
+
+Verifique se o módulo SMBNT está disponível:
+
+```bash
 medusa -M smbnt -q
 ```
 
-Confirme que o módulo `smbnt` está disponível.
-
-## 6. Teste controlado
-
-Somente depois de confirmar o IP do alvo e revisar as listas:
+Execução equivalente ao teste registrado:
 
 ```bash
-medusa -h "$ALVO" \
-  -U wordlists/users_smb.txt \
-  -P wordlists/passwords_smb.txt \
-  -M smbnt \
-  -t 2 \
-  -f \
-  -O logs/medusa-smb.txt
+medusa -h "$ALVO" \\
+  -u labuser \\
+  -P wordlists/passwords_smb.txt \\
+  -M smbnt \\
+  -t 1 \\
+  -f \\
+  -O /tmp/medusa-smb-lab.log
 ```
 
-| Parâmetro | Função |
+- `-h`: host do laboratório.
+- `-u`: usuário único avaliado.
+- `-P`: arquivo com candidatos de senha.
+- `-M smbnt`: módulo SMB/NTLM.
+- `-t 1`: uma tentativa simultânea.
+- `-f`: interrompe o teste após encontrar uma combinação válida.
+- `-O`: arquivo de saída local.
+
+**Resultado observado:** Medusa v2.3 exibiu `ACCOUNT FOUND` e `SUCCESS` para a conta de laboratório `labuser`. O valor da senha não é reproduzido neste README. O log local pode conter credenciais e não deve ser publicado sem sanitização.
+
+## 8. Validação com smbclient
+
+A autenticação e o compartilhamento pessoal de `labuser` foram validados com `smbclient`.
+
+O Medusa também reportou `SUCCESS (ADMIN$ - Access Allowed)`. Entretanto, a tentativa direta de listar `ADMIN$` com `smbclient` retornou `NT_STATUS_NETWORK_ACCESS_DENIED listing \\*`. Por isso, o acesso administrativo ao conteúdo de `ADMIN$` não foi confirmado de forma independente. O relatório mantém essa divergência explícita e não afirma privilégio administrativo comprovado.
+
+## 9. Resultados resumidos
+
+| Etapa | Resultado |
 |---|---|
-| `-h` | Host de laboratório |
-| `-U` | Arquivo de usuários |
-| `-P` | Arquivo de senhas |
-| `-M smbnt` | Módulo SMB/NTLM |
-| `-t 2` | Até duas tentativas simultâneas |
-| `-f` | Interrompe o teste do host após uma combinação válida |
-| `-O` | Arquivo de saída |
+| Comunicação entre VMs | Confirmada |
+| Nmap | TCP 139 e 445 abertas; Samba identificado |
+| enum4linux `-U` | 35 nomes de contas enumerados por sessão anônima |
+| enum4linux `-S` | `tmp` mapeado e listado anonimamente |
+| smbclient anônimo | Login anônimo e lista de compartilhamentos confirmados |
+| smbclient autenticado | Conta `labuser` autenticada e compartilhamento pessoal listado |
+| Medusa | Senha candidata válida encontrada para `labuser` |
+| smbclient em `ADMIN$` | Listagem negada; acesso administrativo não confirmado |
 
-Mantenha o teste limitado ao Metasploitable 2. Não utilize listas massivas nem aumente o paralelismo.
-
-## 7. Validação manual
-
-Somente se o Medusa indicar uma combinação válida, valide o acesso no laboratório:
-
-```bash
-smbclient -L "//$ALVO" -U "USUARIO_ENCONTRADO"
-```
-
-Digite a senha no prompt interativo. Não coloque senhas como argumento nem em histórico de terminal, documentação ou capturas. O resultado deve ser registrado sem expor a credencial.
-
-## 8. Evidências
-
-Adicione capturas reais na pasta `evidencias/`:
-
-1. Topologia e modo de rede isolado.
-2. IP da VM Metasploitable 2.
-3. Resultado do Nmap.
-4. Enumeração SMB.
-5. Execução e resultado do Medusa, sem senhas visíveis.
-6. Validação com smbclient, sem credenciais visíveis.
-
-Não crie evidências fictícias. Se uma etapa falhar, registre o erro e explique a investigação.
-
-## 9. Análise e conclusão
-
-Preencha [docs/relatorio-resultados.md](docs/relatorio-resultados.md) com os dados reais. Diferencie porta aberta, usuário enumerado, credencial validada e acesso a compartilhamento: são achados diferentes.
-
-A conclusão deve responder:
-- O SMB estava acessível?
-- Quais informações foram enumeradas?
-- O teste identificou alguma combinação válida?
-- O que os resultados demonstram sobre senhas fracas?
-- Quais controles reduziriam o risco?
-
-Não afirme comprometimento se a execução não demonstrou isso.
+O relatório completo está em [docs/relatorio-resultados.md](docs/relatorio-resultados.md).
 
 ## 10. Mitigações
 
-Conforme os achados, considere:
-- Senhas longas, únicas e bloqueio de senhas comuns.
-- MFA quando suportado.
-- Restrição de SMB por firewall às redes necessárias.
-- Desativação de SMBv1 quando compatível.
-- Revisão de contas, grupos e permissões dos compartilhamentos.
-- Monitoramento de falhas repetidas de autenticação.
-- Atualizações de segurança e versões suportadas do Samba/Windows.
+- Desabilitar Null Sessions e enumeração anônima quando não forem necessárias.
+- Restringir SMB por firewall às redes e máquinas que realmente precisam do serviço.
+- Revisar conteúdo e permissões dos compartilhamentos.
+- Aplicar senhas fortes e exclusivas; bloquear senhas comuns.
+- Monitorar falhas repetidas de autenticação.
+- Desabilitar SMBv1 quando a compatibilidade permitir.
+- Manter Samba e sistemas operacionais atualizados.
+- Aplicar o princípio do menor privilégio às contas e compartilhamentos.
+
+## 11. Evidências
+
+A DIO apresenta capturas de tela como opcionais. A pasta `evidencias/` contém instruções para adicionar capturas reais, caso desejado. Não foram incluídas capturas nesta versão do repositório. Nunca publique imagens que revelem senhas ou outros dados sensíveis.
 
 ## Referências
 
+- [DIO — Santander | Cibersegurança do Zero à Prática](https://web.dio.me/track/bootcamp-santander-ciberseguranca-do-zero-a-pratica)
 - [Rapid7 — Metasploitable 2](https://docs.rapid7.com/metasploit/metasploitable-2/)
 - [Kali Linux — Medusa](https://www.kali.org/tools/medusa/)
-- [Medusa — documentação do módulo SMBNT](https://jmk-foofus.github.io/medusa/medusa-smbnt.html)
-- [Medusa — manual de opções](https://sources.debian.org/src/medusa/2.3-3/docs/medusa.html)
+- [Medusa — código do módulo SMBNT](https://github.com/jmk-foofus/medusa/blob/master/src/modsrc/smbnt.c)
+- [Nmap — Manual](https://nmap.org/book/)
 
-## Status
+## 12. Status do projeto
 
-- [x] Estrutura e documentação inicial
-- [ ] Laboratório configurado e isolado
-- [ ] IPs e serviços identificados
-- [ ] Enumeração realizada
-- [ ] Teste executado e logs revisados
-- [ ] Evidências reais adicionadas
-- [ ] Relatório preenchido
-- [ ] Revisão final
+- [x] Laboratório isolado configurado no VirtualBox
+- [x] Comunicação entre Kali e Metasploitable 2
+- [x] Reconhecimento de portas SMB
+- [x] Enumeração anônima de usuários e compartilhamentos
+- [x] Conta SMB de laboratório criada e autenticada
+- [x] Teste controlado com Medusa
+- [x] Validação do compartilhamento pessoal com smbclient
+- [x] Resultados e limitações registrados no relatório
+- [ ] Capturas de tela organizadas (opcional na entrega DIO)
 
 **Autor:** Mayke Giraldi  
 **Bootcamp:** Santander | Cibersegurança do Zero à Prática — DIO
