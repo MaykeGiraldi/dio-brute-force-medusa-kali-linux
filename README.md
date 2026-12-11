@@ -87,7 +87,7 @@ medusa -h "$ALVO" \
   -O /tmp/medusa-smb-lab.log
 ```
 
-O Medusa v2.3 retornou `ACCOUNT FOUND` e `SUCCESS` para a conta de laboratório. O valor da senha não é reproduzido neste documento. O arquivo de log foi mantido fora do repositório porque contém a credencial encontrada.
+O Medusa v2.3 retornou `ACCOUNT FOUND` e `SUCCESS` para a conta de laboratório. A wordlist usada está em `wordlists/passwords_smb.txt` e contém somente candidatos fictícios para essa VM. O arquivo de log foi mantido fora do repositório porque registra a credencial encontrada.
 
 ## Resultado da validação do ADMIN$
 
