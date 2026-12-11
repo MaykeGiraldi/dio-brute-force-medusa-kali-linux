@@ -132,7 +132,7 @@ medusa -h "$ALVO" \
 
 A autenticação e o compartilhamento pessoal de `labuser` foram validados com `smbclient`.
 
-O Medusa também reportou `SUCCESS (ADMIN$ - Access Allowed)`. Entretanto, a tentativa direta de listar `ADMIN$` com `smbclient` retornou `NT_STATUS_NETWORK_ACCESS_DENIED listing \\*`. Por isso, o acesso administrativo ao conteúdo de `ADMIN$` não foi confirmado de forma independente. O relatório mantém essa divergência explícita e não afirma privilégio administrativo comprovado.
+O Medusa também reportou `SUCCESS (ADMIN$ - Access Allowed)`. Entretanto, a tentativa direta de listar `ADMIN$` com `smbclient` retornou `NT_STATUS_NETWORK_ACCESS_DENIED listing \*`. Por isso, o acesso administrativo ao conteúdo de `ADMIN$` não foi confirmado de forma independente. O relatório mantém essa divergência explícita e não afirma privilégio administrativo comprovado.
 
 ## 9. Resultados resumidos
 
