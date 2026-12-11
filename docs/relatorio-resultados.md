@@ -1,425 +1,130 @@
 # Relatório de resultados
 
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
+> Relatório incremental do laboratório. Apenas resultados observados foram registrados. As etapas ainda não executadas permanecem como pendentes.
 
 ## 1. Identificação do teste
 
 - **Data:** 10/12/2026
 - **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
+- **Virtualização:** Oracle VirtualBox
 - **Máquina de auditoria:** Kali Linux (versão não registrada)
 - **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
+- **Rede:** Rede Interna do VirtualBox, `LAB-CYBER`
 - **IP do Kali:** 192.168.77.10
 - **IP do alvo:** 192.168.77.20
 
 ## 2. Reconhecimento SMB
 
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
+Comando executado no Kali:
 
-## 3. Enumeração
+```bash
+nmap -sV -p 139,445 192.168.77.20
+```
 
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
-- **Compartilhamentos observados:** `print# Relatório de resultados
+Resultados observados:
 
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
+| Porta | Estado | Serviço detectado |
+|---|---|---|
+| TCP 139 | open | NetBIOS-SSN / Samba smbd 3.X–4.X |
+| TCP 445 | open | Samba smbd 3.X–4.X |
 
-## 1. Identificação do teste
+- **Workgroup:** WORKGROUP
+- **MAC observado:** 08:00:27:39:AE:06 (adaptador virtual Oracle VirtualBox).
 
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
+A detecção de versão do Nmap apresentou a faixa `Samba smbd 3.X - 4.X`. A versão exata não foi determinada.
 
-## 2. Reconhecimento SMB
+## 3. Enumeração de usuários
 
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
+Ferramenta: enum4linux v0.9.1, opção `-U`.
 
-## 3. Enumeração
+O servidor informou:
 
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
- (Disk), `tmp` (Disk), `opt` (Disk), `IPC# Relatório de resultados
+```text
+Server 192.168.77.20 allows sessions using username '', password ''
+```
 
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
+A sessão anônima foi aceita e a enumeração retornou **35 nomes de contas**, incluindo `games`, `nobody`, `bind`, `proxy`, `syslog`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros.
 
-## 1. Identificação do teste
+O workgroup retornado foi `WORKGROUP` e o SID informado foi `(NULL SID)`.
 
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
+**Interpretação:** a enumeração de nomes de contas foi possível sem autenticação. Isso não prova que todas essas contas estejam habilitadas para autenticação SMB.
 
-## 2. Reconhecimento SMB
+## 4. Enumeração de compartilhamentos
 
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
+Ferramentas: enum4linux v0.9.1, opção `-S`, e smbclient com acesso anônimo.
 
-## 3. Enumeração
+Compartilhamentos listados:
 
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
- (IPC) e `ADMIN# Relatório de resultados
+| Nome | Tipo | Resultado observado sem autenticação |
+|---|---|---|
+| `print$` | Disk | Mapeamento negado pelo enum4linux |
+| `tmp` | Disk | Mapeamento e listagem permitidos |
+| `opt` | Disk | Mapeamento negado pelo enum4linux |
+| `IPC$` | IPC | Serviço IPC anunciado |
+| `ADMIN$` | IPC | Mapeamento negado pelo enum4linux |
 
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
+O enum4linux apresentou para `tmp`:
 
-## 1. Identificação do teste
+```text
+//192.168.77.20/tmp     Mapping: OK Listing: OK Writing: N/A
+```
 
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
+Uma listagem anônima de `tmp` mostrou as entradas `.ICE-unix`, `4512.jsvc_up`, `.X11-unix` e `.X0-lock`, além de `.` e `..`. Foram observados apenas nomes e metadados; o conteúdo desses itens não foi aberto. A permissão de escrita não foi determinada.
 
-## 2. Reconhecimento SMB
+O smbclient informou `Anonymous login successful` e apresentou a mesma lista de compartilhamentos.
 
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
+## 5. Validação de autenticação com conta controlada
 
-## 3. Enumeração
+Foi criada no Metasploitable 2 uma conta de laboratório chamada `labuser`, cadastrada e habilitada no Samba. A autenticação foi validada no Kali com:
 
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
- (IPC).
-- **Limitações ou erros:** o enum4linux informou que o servidor permite sessão com usuário e senha vazios (Null Session). A enumeração de nomes não comprova que todas as contas estejam habilitadas para login SMB.
-- **Arquivo de evidência:** `evidencias/04-enumeracao-smb.png`
+```bash
+smbclient -L //192.168.77.20 -U labuser
+```
 
-### Evidência de enumeração anônima
+Resultado observado: a autenticação foi aceita e o servidor listou, entre outros, o compartilhamento:
 
-O enum4linux registrou: `Server 192.168.77.20 allows sessions using username '', password ''`. Isso demonstra que a sessão anônima foi aceita e permitiu enumerar nomes de contas. O domínio/workgroup retornado foi `WORKGROUP` e o SID apresentado foi `(NULL SID)`.
+```text
+labuser    Disk    Home Directories
+```
 
-## 4. Auditoria com Medusa
+**Interpretação:** foi confirmada uma autenticação SMB válida para a conta controlada `labuser`. A listagem de compartilhamentos não demonstra, por si só, quais arquivos podem ser lidos ou escritos.
+
+## 6. Auditoria com Medusa
 
 - **Módulo:** `smbnt`
-- **Quantidade de usuários na lista:** [número]
-- **Quantidade de senhas na lista:** [número]
-- **Threads:** 2
-- **Resultado:** [nenhuma combinação válida / combinação válida encontrada / erro técnico]
-- **Credencial:** [não publicar senha; registrar apenas que houve ou não validação]
-- **Arquivo de log:** `logs/medusa-smb.txt`
-- **Arquivo de evidência:** `evidencias/05-medusa.png`
+- **Conta de teste planejada:** `labuser`
+- **Quantidade de usuários e senhas:** ainda não executado/registrado.
+- **Resultado:** pendente.
+- **Log previsto:** `logs/medusa-smb.txt`
+- **Evidência prevista:** `evidencias/05-medusa.png`
 
-## 5. Validação manual
+## 7. Análise de risco preliminar
 
-- **Validação realizada:** [sim/não]
-- **Comando/ferramenta:** `smbclient`
-- **Resultado observado:** [descrever listagem/erro sem expor senha]
-- **Arquivo de evidência:** `evidencias/06-validacao-smb.png`
+Os testes confirmaram três fatos distintos:
 
-## 6. Análise de risco
+1. As portas TCP 139 e 445 estão abertas e oferecem o serviço Samba.
+2. Uma sessão anônima permitiu enumerar nomes de contas e listar o compartilhamento `tmp`.
+3. Uma autenticação SMB da conta de laboratório `labuser` foi aceita.
 
-O Nmap identificou as portas TCP 139 e 445 abertas e o serviço Samba. O enum4linux v0.9.1 conseguiu abrir uma sessão anônima sem usuário e senha e enumerou 35 nomes de contas. Isso caracteriza exposição de informações de contas por Null Session. A enumeração não demonstra, por si só, que as contas possam autenticar-se, que uma senha tenha sido descoberta ou que algum compartilhamento esteja acessível.
+A exposição de nomes de contas e a listagem anônima de um compartilhamento podem revelar informações úteis para reconhecimento. A relevância dos arquivos depende do conteúdo e das permissões, que ainda não foram avaliados. A existência de uma conta de teste válida não demonstra, por si só, falha de senha no serviço: a senha foi definida deliberadamente para o exercício.
 
-## 7. Recomendações
+## 8. Recomendações
 
-Desabilitar a enumeração anônima/Null Session quando não for necessária; restringir SMB por firewall às redes autorizadas; revisar contas e permissões de compartilhamentos; aplicar senhas fortes e únicas; monitorar falhas de autenticação; desativar SMBv1 quando compatível e manter o Samba atualizado.
+- Desabilitar Null Sessions e enumeração anônima quando não forem necessárias.
+- Restringir SMB por firewall às redes e máquinas que realmente precisam do serviço.
+- Revisar o conteúdo e as permissões do compartilhamento `tmp`.
+- Restringir leitura e escrita de compartilhamentos conforme o princípio do menor privilégio.
+- Usar senhas fortes e exclusivas, políticas de autenticação e MFA quando suportado.
+- Monitorar falhas repetidas de autenticação.
+- Desabilitar SMBv1 quando a compatibilidade permitir e manter o Samba atualizado.
 
-## 8. Limitações
+## 9. Limitações e próximas etapas
 
-A enumeração de compartilhamentos foi concluída: o enum4linux indicou `tmp` com mapeamento e listagem anônimos permitidos (`Mapping: OK`, `Listing: OK`, `Writing: N/A`). Os compartilhamentos `print# Relatório de resultados
+- A versão exata do Kali e a versão exata do Samba não foram determinadas.
+- A permissão de escrita no compartilhamento `tmp` não foi testada.
+- A auditoria controlada com Medusa ainda não foi executada.
+- Não foram adicionadas capturas de tela ao repositório.
 
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
+## 10. Conclusão parcial
 
-## 1. Identificação do teste
-
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
-
-## 2. Reconhecimento SMB
-
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
-
-## 3. Enumeração
-
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
-- **Compartilhamentos observados:** `print# Relatório de resultados
-
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
-
-## 1. Identificação do teste
-
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
-
-## 2. Reconhecimento SMB
-
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
-
-## 3. Enumeração
-
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
- (Disk), `tmp` (Disk), `opt` (Disk), `IPC# Relatório de resultados
-
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
-
-## 1. Identificação do teste
-
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
-
-## 2. Reconhecimento SMB
-
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
-
-## 3. Enumeração
-
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
- (IPC) e `ADMIN# Relatório de resultados
-
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
-
-## 1. Identificação do teste
-
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
-
-## 2. Reconhecimento SMB
-
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
-
-## 3. Enumeração
-
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
- (IPC).
-- **Limitações ou erros:** o enum4linux informou que o servidor permite sessão com usuário e senha vazios (Null Session). A enumeração de nomes não comprova que todas as contas estejam habilitadas para login SMB.
-- **Arquivo de evidência:** `evidencias/04-enumeracao-smb.png`
-
-### Evidência de enumeração anônima
-
-O enum4linux registrou: `Server 192.168.77.20 allows sessions using username '', password ''`. Isso demonstra que a sessão anônima foi aceita e permitiu enumerar nomes de contas. O domínio/workgroup retornado foi `WORKGROUP` e o SID apresentado foi `(NULL SID)`.
-
-## 4. Auditoria com Medusa
-
-- **Módulo:** `smbnt`
-- **Quantidade de usuários na lista:** [número]
-- **Quantidade de senhas na lista:** [número]
-- **Threads:** 2
-- **Resultado:** [nenhuma combinação válida / combinação válida encontrada / erro técnico]
-- **Credencial:** [não publicar senha; registrar apenas que houve ou não validação]
-- **Arquivo de log:** `logs/medusa-smb.txt`
-- **Arquivo de evidência:** `evidencias/05-medusa.png`
-
-## 5. Validação manual
-
-- **Validação realizada:** [sim/não]
-- **Comando/ferramenta:** `smbclient`
-- **Resultado observado:** [descrever listagem/erro sem expor senha]
-- **Arquivo de evidência:** `evidencias/06-validacao-smb.png`
-
-## 6. Análise de risco
-
-O Nmap identificou as portas TCP 139 e 445 abertas e o serviço Samba. O enum4linux v0.9.1 conseguiu abrir uma sessão anônima sem usuário e senha e enumerou 35 nomes de contas. Isso caracteriza exposição de informações de contas por Null Session. A enumeração não demonstra, por si só, que as contas possam autenticar-se, que uma senha tenha sido descoberta ou que algum compartilhamento esteja acessível.
-
-## 7. Recomendações
-
-Desabilitar a enumeração anônima/Null Session quando não for necessária; restringir SMB por firewall às redes autorizadas; revisar contas e permissões de compartilhamentos; aplicar senhas fortes e únicas; monitorar falhas de autenticação; desativar SMBv1 quando compatível e manter o Samba atualizado.
-
-## 8. Limitações
-
- e `opt` tiveram mapeamento negado; `ADMIN# Relatório de resultados
-
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
-
-## 1. Identificação do teste
-
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
-
-## 2. Reconhecimento SMB
-
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
-
-## 3. Enumeração
-
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
-- **Compartilhamentos observados:** `print# Relatório de resultados
-
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
-
-## 1. Identificação do teste
-
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
-
-## 2. Reconhecimento SMB
-
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
-
-## 3. Enumeração
-
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
- (Disk), `tmp` (Disk), `opt` (Disk), `IPC# Relatório de resultados
-
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
-
-## 1. Identificação do teste
-
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
-
-## 2. Reconhecimento SMB
-
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
-
-## 3. Enumeração
-
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
- (IPC) e `ADMIN# Relatório de resultados
-
-> Preencha este documento somente após executar o laboratório. Apague as instruções entre colchetes antes de publicar. Não invente saídas nem resultados.
-
-## 1. Identificação do teste
-
-- **Data:** 10/12/2026
-- **Responsável:** Mayke Giraldi
-- **Ambiente de virtualização:** Oracle VirtualBox
-- **Máquina de auditoria:** Kali Linux (versão não registrada)
-- **Máquina-alvo:** Metasploitable 2
-- **Rede:** Rede Interna do VirtualBox (`LAB-CYBER`)
-- **IP do Kali:** 192.168.77.10
-- **IP do alvo:** 192.168.77.20
-
-## 2. Reconhecimento SMB
-
-- **Porta 139:** aberta (`netbios-ssn`)
-- **Porta 445:** aberta (SMB/Samba)
-- **Serviço/versão identificados:** Samba `smbd 3.X - 4.X`; workgroup `WORKGROUP` (detecção do Nmap).
-- **Arquivo de evidência:** `evidencias/03-nmap-smb.png`
-
-## 3. Enumeração
-
-- **Ferramenta utilizada:** enum4linux v0.9.1, opção `-U`.
-- **Usuários enumerados:** 35 nomes retornados, incluindo `games`, `nobody`, `user`, `www-data`, `root`, `postgres`, `mysql`, `backup`, `msfadmin`, `service`, `ftp` e outros. A lista completa permanece no log local.
- (IPC).
-- **Limitações ou erros:** o enum4linux informou que o servidor permite sessão com usuário e senha vazios (Null Session). A enumeração de nomes não comprova que todas as contas estejam habilitadas para login SMB.
-- **Arquivo de evidência:** `evidencias/04-enumeracao-smb.png`
-
-### Evidência de enumeração anônima
-
-O enum4linux registrou: `Server 192.168.77.20 allows sessions using username '', password ''`. Isso demonstra que a sessão anônima foi aceita e permitiu enumerar nomes de contas. O domínio/workgroup retornado foi `WORKGROUP` e o SID apresentado foi `(NULL SID)`.
-
-## 4. Auditoria com Medusa
-
-- **Módulo:** `smbnt`
-- **Quantidade de usuários na lista:** [número]
-- **Quantidade de senhas na lista:** [número]
-- **Threads:** 2
-- **Resultado:** [nenhuma combinação válida / combinação válida encontrada / erro técnico]
-- **Credencial:** [não publicar senha; registrar apenas que houve ou não validação]
-- **Arquivo de log:** `logs/medusa-smb.txt`
-- **Arquivo de evidência:** `evidencias/05-medusa.png`
-
-## 5. Validação manual
-
-- **Validação realizada:** [sim/não]
-- **Comando/ferramenta:** `smbclient`
-- **Resultado observado:** [descrever listagem/erro sem expor senha]
-- **Arquivo de evidência:** `evidencias/06-validacao-smb.png`
-
-## 6. Análise de risco
-
-O Nmap identificou as portas TCP 139 e 445 abertas e o serviço Samba. O enum4linux v0.9.1 conseguiu abrir uma sessão anônima sem usuário e senha e enumerou 35 nomes de contas. Isso caracteriza exposição de informações de contas por Null Session. A enumeração não demonstra, por si só, que as contas possam autenticar-se, que uma senha tenha sido descoberta ou que algum compartilhamento esteja acessível.
-
-## 7. Recomendações
-
-Desabilitar a enumeração anônima/Null Session quando não for necessária; restringir SMB por firewall às redes autorizadas; revisar contas e permissões de compartilhamentos; aplicar senhas fortes e únicas; monitorar falhas de autenticação; desativar SMBv1 quando compatível e manter o Samba atualizado.
-
-## 8. Limitações
-
- também teve mapeamento negado. O smbclient confirmou login anônimo e listou os mesmos compartilhamentos. A escrita em `tmp` não foi confirmada. A validação de autenticação com conta de teste e o teste com Medusa ainda não foram executados. A versão exata do Kali e a versão exata do Samba não foram determinadas.
-
-## 9. Conclusão
-
-Até esta etapa, foi confirmado que SMB está acessível nas portas 139 e 445 e que o servidor permite sessão anônima usada para enumerar 35 nomes de contas. Também foi confirmado que o compartilhamento `tmp` pode ser mapeado e listado sem autenticação. A permissão de escrita não foi determinada. Ainda não foi confirmada nenhuma credencial válida nem o acesso autenticado a compartilhamentos. As próximas etapas são enumerar os compartilhamentos e realizar a validação controlada com uma conta criada exclusivamente para o laboratório.
+O laboratório confirmou exposição SMB, enumeração anônima de usuários e listagem anônima do compartilhamento `tmp`. Também confirmou autenticação bem-sucedida da conta controlada `labuser`. A próxima etapa é documentar a auditoria de autenticação com Medusa, mantendo o escopo restrito à conta de teste e à VM Metasploitable 2.
