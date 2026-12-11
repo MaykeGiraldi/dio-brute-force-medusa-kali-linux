@@ -86,7 +86,7 @@ No laboratório, Medusa v2.3 exibiu `ACCOUNT FOUND` e `SUCCESS` para `labuser`. 
 
 A autenticação e a listagem do compartilhamento pessoal `labuser` foram confirmadas com smbclient.
 
-O Medusa também reportou `ADMIN$ - Access Allowed`, mas uma tentativa direta de listar `ADMIN$` com smbclient retornou `NT_STATUS_NETWORK_ACCESS_DENIED listing \\*`. O acesso administrativo ao conteúdo de `ADMIN$` não foi confirmado de forma independente; essa divergência está registrada no relatório.
+O Medusa também reportou `ADMIN$ - Access Allowed`, mas uma tentativa direta de listar `ADMIN$` com smbclient retornou `NT_STATUS_NETWORK_ACCESS_DENIED listing \*`. O acesso administrativo ao conteúdo de `ADMIN$` não foi confirmado de forma independente; essa divergência está registrada no relatório.
 
 ## 7. Encerramento
 
