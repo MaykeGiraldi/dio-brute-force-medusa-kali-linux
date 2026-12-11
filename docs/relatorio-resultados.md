@@ -87,7 +87,11 @@ Resultado observado: a autenticação foi aceita e o servidor listou, entre outr
 labuser    Disk    Home Directories
 ```
 
-**Interpretação:** foi confirmada uma autenticação SMB válida para a conta controlada `labuser`. A listagem de compartilhamentos não demonstra, por si só, quais arquivos podem ser lidos ou escritos.
+**Interpretação:** foi confirmada uma autenticação SMB válida para a conta controlada `labuser`. A autenticação de `labuser` também permitiu listar seu compartilhamento pessoal e visualizar os nomes dos arquivos padrão `.profile`, `.bashrc` e `.bash_logout`. Os conteúdos não foram abertos nem alterados. A permissão de escrita não foi testada.
+
+### Resultado da listagem autenticada
+
+Após autenticar como `labuser`, o comando `smbclient //192.168.77.20/labuser -U labuser -c 'ls'` listou os itens `.profile`, `.bashrc` e `.bash_logout` no compartilhamento pessoal. Isso confirma autenticação SMB e permissão de listagem/leitura de diretório para essa conta. Os conteúdos dos arquivos não foram abertos nem modificados.
 
 ## 6. Auditoria com Medusa
 
