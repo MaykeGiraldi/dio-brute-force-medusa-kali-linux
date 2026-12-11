@@ -110,7 +110,7 @@ smbclient //192.168.77.20/ADMIN$ -U labuser -c 'ls'
 O servidor respondeu:
 
 ```text
-NT_STATUS_NETWORK_ACCESS_DENIED listing \\*
+NT_STATUS_NETWORK_ACCESS_DENIED listing \*
 ```
 
 **Interpretação:** existe uma divergência entre a classificação do módulo Medusa e a tentativa direta de listar o conteúdo de `ADMIN$`. O Medusa reportou `Access Allowed`, mas o smbclient não conseguiu listar o compartilhamento. Portanto, o acesso administrativo ao conteúdo de `ADMIN$` **não foi confirmado de forma independente**. O que foi confirmado é a credencial SMB válida de `labuser` e o acesso ao compartilhamento pessoal dessa conta.
