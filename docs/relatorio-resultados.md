@@ -95,12 +95,13 @@ Após autenticar como `labuser`, o comando `smbclient //192.168.77.20/labuser -U
 
 ## 6. Auditoria com Medusa
 
-- **Módulo:** `smbnt`
-- **Conta de teste planejada:** `labuser`
-- **Quantidade de usuários e senhas:** ainda não executado/registrado.
-- **Resultado:** pendente.
-- **Log previsto:** `logs/medusa-smb.txt`
-- **Evidência prevista:** `evidencias/05-medusa.png`
+- **Ferramenta:** Medusa v2.3.
+- **Módulo:** `smbnt`.
+- **Alvo:** 192.168.77.20.
+- **Conta avaliada:** `labuser`.
+- **Execução observada:** duas tentativas foram processadas, conforme duas linhas `ACCOUNT CHECK` exibidas no terminal.
+- **Sucesso:** não confirmado na saída compartilhada; ela não contém uma linha `ACCOUNT FOUND ... [SUCCESS]`. O arquivo de saída `/tmp/medusa-smb-lab.log` ainda precisa ser inspecionado localmente.
+- **Observação:** a saída do terminal exibiu os valores candidatos. O log bruto não deve ser publicado se contiver senhas.
 
 ## 7. Análise de risco preliminar
 
