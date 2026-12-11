@@ -1,6 +1,6 @@
 # Relatório de resultados
 
-> Relatório incremental do laboratório. Registra somente resultados observados. Não inclui senhas em texto aberto.
+> Relatório do laboratório SMB. Foram registrados somente resultados observados. Senhas e credenciais não são publicadas.
 
 ## 1. Identificação do teste
 
@@ -15,7 +15,7 @@
 
 ## 2. Reconhecimento SMB
 
-Comando executado no Kali:
+Comando:
 
 ```bash
 nmap -sV -p 139,445 192.168.77.20
@@ -31,7 +31,7 @@ Resultados observados:
 - **Workgroup:** WORKGROUP
 - **MAC observado:** 08:00:27:39:AE:06 (adaptador virtual Oracle VirtualBox).
 
-A detecção do Nmap apresentou a faixa `Samba smbd 3.X - 4.X`; a versão exata não foi determinada.
+O Nmap identificou a faixa `Samba smbd 3.X - 4.X`; a versão exata não foi determinada.
 
 ## 3. Enumeração de usuários
 
@@ -73,13 +73,13 @@ O smbclient informou `Anonymous login successful` e apresentou a mesma lista de 
 
 ## 5. Validação de autenticação com conta controlada
 
-Foi criada no Metasploitable 2 uma conta de laboratório chamada `labuser`, cadastrada e habilitada no Samba. A autenticação foi validada no Kali com:
+Foi criada no Metasploitable 2 uma conta de laboratório chamada `labuser`, cadastrada e habilitada no Samba. No Kali, o comando:
 
 ```bash
 smbclient -L //192.168.77.20 -U labuser
 ```
 
-Resultado observado: a autenticação foi aceita e o servidor listou, entre outros, o compartilhamento:
+foi concluído com autenticação bem-sucedida e listou o compartilhamento pessoal:
 
 ```text
 labuser    Disk    Home Directories
@@ -95,13 +95,29 @@ O acesso autenticado ao compartilhamento pessoal também listou `.profile`, `.ba
 - **Conta avaliada:** `labuser`.
 - **Wordlist:** três candidatos testados para uma única conta.
 - **Resultado:** o Medusa exibiu `ACCOUNT FOUND` e `SUCCESS`; uma das senhas candidatas foi aceita.
-- **Classificação reportada pelo módulo:** `ADMIN$ - Access Allowed`.
+- **Mensagem do módulo:** `SUCCESS (ADMIN$ - Access Allowed)`.
 - **Senha:** omitida desta documentação pública.
 - **Log local:** `/tmp/medusa-smb-lab.log`; não publicar sem sanitização, pois contém a credencial em texto aberto.
 
-**Interpretação técnica importante:** a documentação/código do módulo SMBNT explica que ele tenta autenticar e conectar ao compartilhamento administrativo oculto `ADMIN$` para inferir o nível de acesso. O próprio módulo define `SUCCESS (ADMIN$ - Access Allowed)` como credencial de nível administrativo; `Access Denied` indica credencial válida de nível de usuário. Portanto, o resultado observado é um indício forte de que `labuser` recebeu acesso administrativo segundo a verificação do Medusa. Essa classificação será confirmada por uma tentativa de listagem somente leitura do compartilhamento `ADMIN$` com smbclient.
+### Validação direta do compartilhamento ADMIN$
 
-## 7. Análise de risco preliminar
+Depois do resultado do Medusa, foi executado:
+
+```bash
+smbclient //192.168.77.20/ADMIN$ -U labuser -c 'ls'
+```
+
+O servidor respondeu:
+
+```text
+NT_STATUS_NETWORK_ACCESS_DENIED listing \\*
+```
+
+**Interpretação:** existe uma divergência entre a classificação do módulo Medusa e a tentativa direta de listar o conteúdo de `ADMIN$`. O Medusa reportou `Access Allowed`, mas o smbclient não conseguiu listar o compartilhamento. Portanto, o acesso administrativo ao conteúdo de `ADMIN$` **não foi confirmado de forma independente**. O que foi confirmado é a credencial SMB válida de `labuser` e o acesso ao compartilhamento pessoal dessa conta.
+
+A documentação do módulo SMBNT explica que ele usa a resposta associada ao compartilhamento administrativo `ADMIN$` para classificar o nível de acesso. Neste laboratório, a validação direta deve ser mantida no relatório como resultado distinto e divergente, sem afirmar privilégio administrativo confirmado.
+
+## 7. Análise de risco
 
 Os testes confirmaram:
 
@@ -109,9 +125,9 @@ Os testes confirmaram:
 2. Uma sessão anônima permitiu enumerar nomes de contas.
 3. Uma sessão anônima permitiu mapear e listar o compartilhamento `tmp`.
 4. O Medusa encontrou uma senha candidata válida para a conta controlada `labuser`.
-5. O módulo SMBNT classificou o resultado como `ADMIN$ - Access Allowed`, que sua documentação associa a acesso de nível administrativo.
+5. A listagem direta de `ADMIN$` com essa conta foi negada, apesar da classificação `Access Allowed` apresentada pelo Medusa.
 
-A enumeração anônima e a listagem de `tmp` expõem informações sem autenticação. A descoberta de uma senha de teste fraca demonstra o risco de credenciais previsíveis. A indicação de acesso administrativo é especialmente relevante, mas será confirmada por acesso direto de leitura ao compartilhamento `ADMIN$`.
+A enumeração anônima e a listagem de `tmp` expõem informações sem autenticação. A descoberta da senha de teste demonstra o risco de credenciais previsíveis. Não foi demonstrado acesso administrativo efetivo ao conteúdo de `ADMIN$`.
 
 ## 8. Recomendações
 
@@ -122,16 +138,18 @@ A enumeração anônima e a listagem de `tmp` expõem informações sem autentic
 - Usar senhas fortes e exclusivas, políticas de autenticação e MFA quando suportado.
 - Monitorar falhas repetidas de autenticação.
 - Desabilitar SMBv1 quando a compatibilidade permitir e manter o Samba atualizado.
-- Garantir que contas comuns não tenham acesso administrativo a compartilhamentos como `ADMIN$`.
+- Garantir que contas comuns não tenham permissões administrativas sem necessidade.
 
-## 9. Limitações e próximas etapas
+## 9. Limitações e evidências
 
 - A versão exata do Kali e a versão exata do Samba não foram determinadas.
 - A permissão de escrita no compartilhamento `tmp` não foi testada.
-- O acesso indicado pelo Medusa ao compartilhamento `ADMIN$` ainda precisa de validação direta com smbclient.
-- Não foram adicionadas capturas de tela ao repositório.
+- O acesso administrativo ao conteúdo de `ADMIN$` não foi confirmado por listagem direta.
+- Capturas de tela ainda não foram adicionadas ao repositório. A orientação da DIO indica que essa parte é opcional.
 - O log local do Medusa não deve ser publicado sem remoção da senha.
 
-## 10. Conclusão parcial
+## 10. Conclusão
 
-O laboratório confirmou exposição SMB, enumeração anônima de usuários, listagem anônima do compartilhamento `tmp` e autenticação válida para a conta controlada `labuser`. O Medusa encontrou uma senha candidata válida e reportou `ADMIN$ - Access Allowed`, indicador que o próprio módulo associa a credenciais de nível administrativo. A validação direta do acesso a `ADMIN$` e a inclusão das capturas de evidência são os próximos passos.
+O laboratório confirmou exposição SMB, enumeração anônima de usuários, listagem anônima do compartilhamento `tmp`, autenticação válida para a conta controlada `labuser` e descoberta de uma senha candidata por meio do Medusa. O acesso ao compartilhamento pessoal `labuser` foi validado. O Medusa reportou `ADMIN$ - Access Allowed`, mas a tentativa direta do smbclient para listar `ADMIN$` recebeu `NT_STATUS_NETWORK_ACCESS_DENIED`; por isso, não afirmamos que o acesso administrativo foi confirmado.
+
+O escopo deste projeto foi concentrado no cenário SMB com Kali Linux, Medusa e Metasploitable 2. O desafio da DIO permite adaptar os cenários propostos, desde que os testes, resultados, limitações e medidas de prevenção sejam documentados.
