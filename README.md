@@ -109,12 +109,12 @@ medusa -M smbnt -q
 Execução equivalente ao teste registrado:
 
 ```bash
-medusa -h "$ALVO" \\
-  -u labuser \\
-  -P wordlists/passwords_smb.txt \\
-  -M smbnt \\
-  -t 1 \\
-  -f \\
+medusa -h "$ALVO" \
+  -u labuser \
+  -P wordlists/passwords_smb.txt \
+  -M smbnt \
+  -t 1 \
+  -f \
   -O /tmp/medusa-smb-lab.log
 ```
 
