@@ -1,37 +1,33 @@
-# Metodologia de execução
+# Metodologia
 
-## 1. Escopo
+Os testes foram realizados entre duas máquinas virtuais no VirtualBox. O Kali Linux foi usado para executar as ferramentas, e o Metasploitable 2 foi o alvo. As duas VMs estavam na rede interna `LAB-CYBER`.
 
-- **Alvo autorizado:** somente a VM Metasploitable 2 do laboratório.
-- **Serviço avaliado:** SMB, normalmente associado às portas TCP 139 e 445.
-- **Objetivo:** avaliar, de forma controlada, a resistência da autenticação a uma wordlist pequena.
-- **Fora do escopo:** qualquer outro host, rede, serviço ou conta real.
-- **Cenário escolhido:** SMB. Os cenários FTP e DVWA citados como exemplos no desafio da DIO não foram executados; a atividade permite adaptação do escopo com documentação dos testes e aprendizados.
+## Reconhecimento
 
-## 2. Reconhecimento
-
-No Kali:
+No Kali, foi feita a identificação das portas SMB:
 
 ```bash
 export ALVO="192.168.77.20"
-nmap -sV -p 139,445 "$ALVO" -oN logs/nmap-smb.txt
+nmap -sV -p 139,445 "$ALVO"
 ```
 
-O laboratório identificou as portas TCP 139 e 445 abertas e o serviço Samba `smbd 3.X - 4.X`. A versão exata não foi determinada.
+As portas TCP 139 e 445 apareceram abertas e o serviço foi identificado como Samba.
 
-## 3. Enumeração
+## Enumeração
+
+Os usuários e compartilhamentos foram consultados com:
 
 ```bash
-enum4linux -U "$ALVO" | tee logs/enum4linux-users.txt
-enum4linux -S "$ALVO" | tee logs/enum4linux-shares.txt
-smbclient -L "//$ALVO" -N | tee logs/smb-shares-anon.txt
+enum4linux -U "$ALVO"
+enum4linux -S "$ALVO"
+smbclient -L "//$ALVO" -N
 ```
 
-No laboratório, a sessão anônima foi aceita, 35 nomes de contas foram enumerados e o compartilhamento `tmp` pôde ser mapeado e listado sem autenticação. O conteúdo dos itens não foi aberto.
+A sessão anônima foi aceita. Foram retornados 35 nomes de contas e o compartilhamento `tmp` pôde ser listado sem autenticação.
 
-## 4. Conta controlada para o teste
+## Conta de teste
 
-Os comandos abaixo devem ser executados **no Metasploitable 2**, não no Kali. Crie uma conta exclusiva para o laboratório, caso ainda não exista:
+A conta `labuser` foi criada no Metasploitable 2 e adicionada ao Samba:
 
 ```bash
 sudo useradd -m -s /bin/bash labuser
@@ -39,28 +35,20 @@ sudo smbpasswd -a labuser
 sudo smbpasswd -e labuser
 ```
 
-Defina uma senha fictícia e exclusiva para o laboratório no prompt do Samba. Não reutilize senhas pessoais ou corporativas e não registre o segredo em arquivos públicos.
+A senha foi definida no prompt do Samba e usada apenas no laboratório.
 
-No Kali, valide a autenticação e o compartilhamento pessoal:
+No Kali, a autenticação foi conferida com:
 
 ```bash
 smbclient -L "//$ALVO" -U labuser
 smbclient "//$ALVO/labuser" -U labuser -c 'ls'
 ```
 
-No teste realizado, a autenticação foi aceita e foram listados `.profile`, `.bashrc` e `.bash_logout` no compartilhamento pessoal.
+O login foi aceito e o compartilhamento pessoal pôde ser listado.
 
-## 5. Wordlists e Medusa
+## Teste com Medusa
 
-As listas deste repositório representam somente os três candidatos fictícios testados contra a conta descartável `labuser`. Não as utilize fora do laboratório.
-
-Verifique o módulo SMBNT:
-
-```bash
-medusa -M smbnt -q
-```
-
-Comando equivalente ao teste realizado:
+O teste foi limitado a uma conta e três candidatos de senha. A execução foi feita com:
 
 ```bash
 medusa -h "$ALVO" \
@@ -72,26 +60,18 @@ medusa -h "$ALVO" \
   -O /tmp/medusa-smb-lab.log
 ```
 
-- `-h`: host do laboratório.
-- `-u`: usuário único avaliado.
-- `-P`: arquivo com candidatos de senha.
-- `-M smbnt`: módulo SMB/NTLM.
-- `-t 1`: uma tentativa simultânea.
-- `-f`: interrompe o teste após uma combinação válida.
-- `-O`: arquivo de saída local.
+O Medusa v2.3 encontrou uma combinação válida para `labuser`. O log foi salvo em `/tmp` e não foi adicionado ao GitHub porque contém a credencial.
 
-No laboratório, Medusa v2.3 exibiu `ACCOUNT FOUND` e `SUCCESS` para `labuser`. O log local contém dados de autenticação e não deve ser publicado sem sanitização.
+## Verificação do ADMIN$
 
-## 6. Validação com smbclient
+O Medusa informou `ADMIN$ - Access Allowed`. Em seguida, foi feita uma tentativa de listagem com smbclient:
 
-A autenticação e a listagem do compartilhamento pessoal `labuser` foram confirmadas com smbclient.
+```bash
+smbclient //192.168.77.20/ADMIN$ -U labuser -c 'ls'
+```
 
-O Medusa também reportou `ADMIN$ - Access Allowed`, mas uma tentativa direta de listar `ADMIN$` com smbclient retornou `NT_STATUS_NETWORK_ACCESS_DENIED listing \*`. O acesso administrativo ao conteúdo de `ADMIN$` não foi confirmado de forma independente; essa divergência está registrada no relatório.
+A listagem foi negada pelo servidor. Por isso, o resultado do Medusa não foi tratado como confirmação independente de acesso administrativo.
 
-## 7. Encerramento
+## Encerramento
 
-- Revisar os logs e remover credenciais antes de compartilhar qualquer evidência.
-- Não publicar o log bruto do Medusa.
-- Não incluir dados pessoais ou credenciais reais.
-- Restaurar o snapshot do Metasploitable 2 quando terminar.
-- Registrar limitações e recomendações.
+Os resultados foram registrados no relatório. O laboratório deve permanecer isolado e a senha usada na conta de teste não deve ser reutilizada em outros serviços.
